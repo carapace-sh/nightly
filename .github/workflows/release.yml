@@ -15,3 +15,18 @@ jobs:
           gh release create --repo carapace-sh/nightly --title "${tag}" --notes "-" "${tag}" || true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: remove older releases
+        run: |
+          cutoff="$(date -d '14 days ago' +%Y-%m-%d)"
+          gh release list --repo carapace-sh/nightly --limit 1000 --json tagName --jq '.[].tagName' |
+          while read -r tag; do
+            if [[ "${tag}" < "${cutoff}" ]]; then
+              gh release delete --repo carapace-sh/nightly --yes --cleanup-tag "${tag}"
+            fi
+          done
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
